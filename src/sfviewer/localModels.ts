@@ -63,7 +63,6 @@ export function setupLocalModelImport(options: ImportOptions): void {
 
     const panel = document.createElement('section');
     panel.id = 'import-panel';
-    panel.innerHTML = '';
     Object.assign(panel.style, {
         position: 'fixed', top: '12px', right: '12px', zIndex: '5', width: 'min(310px, calc(100vw - 24px))',
         padding: '12px', color: '#f4f6fb', background: 'rgba(13, 20, 32, .88)', border: '1px solid rgba(255,255,255,.18)',
@@ -127,7 +126,6 @@ export function setupLocalModelImport(options: ImportOptions): void {
             if (mesh.geometry && !mesh.geometry.getAttribute('normal')) mesh.geometry.computeVertexNormals();
             const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
             for (const material of materials) {
-                if ('roughness' in material && material.roughness === undefined) material.roughness = 0.8;
                 material.needsUpdate = true;
             }
         });
