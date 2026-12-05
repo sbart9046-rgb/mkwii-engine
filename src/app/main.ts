@@ -10,6 +10,7 @@ import { BUTTON_ACCELERATE, BUTTON_BRAKE, InputManager, type RawPadState, type S
 import { DEV_TOOLS } from './devMode';
 import { effectiveTune, loadMenuState, Menu } from './menu';
 import { Renderer, type CameraState, type CourseMeta } from './renderer';
+import type { MkWiiCourseManifest } from './mkwii/courseScene';
 import { ScaleMoment } from './renderScale';
 import { Sim } from './sim';
 import { SfHud, type SfHudMeta } from './sf/sfHud';
@@ -40,7 +41,8 @@ import { RULES_HASH } from 'virtual:sfkart-rules-hash';
 const FRAME_SEC = 1 / 59.94;
 
 /** The course: San Francisco, Golden Gate (built by tools/course/build.ts golden_gate). */
-const COURSE_ID = 'golden_gate';
+const COURSE_ID = new URLSearchParams(window.location.search).get('course') ?? 'golden_gate';
+const MKWII_COURSE = COURSE_ID.startsWith('mkwii/');
 const COURSE_DIR = `courses/${COURSE_ID}`;
 
 async function fetchBytes(url: string): Promise<Uint8Array> {
@@ -66,8 +68,8 @@ function loadBests(): Record<string, number> {
 function downloadState(core: boolean): LoadState {
     const p = dataProgress();
     const got = p.expected > 0 ? Math.min(1, p.received / p.expected) : 0;
-    if (p.pending > 0 || !core) return { fraction: 0.9 * got, status: `Loading San Francisco… ${Math.floor(got * 100)}%`, ready: false };
-    return { fraction: 0.95, status: 'Building the city…', ready: false };
+    if (p.pending > 0 || !core) return { fraction: 0.9 * got, status: `Loading course… ${Math.floor(got * 100)}%`, ready: false };
+    return { fraction: 0.95, status: 'Preparing course…', ready: false };
 }
 
 async function main(): Promise<void> {
@@ -100,12 +102,13 @@ async function main(): Promise<void> {
     const [vehicleData, course] = await Promise.all([
         loadDataJson<VehicleDataFile>(VEHICLE_DATA),
         (async () => {
-            const [kcl, kmp, meta] = await Promise.all([
+            const [kcl, kmp, meta, renderManifest] = await Promise.all([
                 loadData(`${COURSE_DIR}/course.kcl`),
                 loadData(`${COURSE_DIR}/course.kmp`),
                 loadDataJson<CourseMeta>(`${COURSE_DIR}/course_meta.json`).catch(() => null),
+                MKWII_COURSE ? loadDataJson<MkWiiCourseManifest>(`${COURSE_DIR}/render_manifest.json`) : Promise.resolve(null),
             ]);
-            return { files: new Map([['course.kcl', new Uint8Array(kcl)], ['course.kmp', new Uint8Array(kmp)]]), meta };
+            return { files: new Map([['course.kcl', new Uint8Array(kcl)], ['course.kmp', new Uint8Array(kmp)]]), meta, renderManifest };
         })(),
     ]);
     // The engine's parameter files, packed from our vehicle data.
@@ -121,7 +124,10 @@ async function main(): Promise<void> {
     const sfMusic = new SfMusic();
 
     const state0 = loadMenuState();
-    renderer.setCourse(course.files.get('course.kcl')!, course.meta);
+    if (MKWII_COURSE) {
+        if (!course.renderManifest) throw new Error('Mario Kart Wii course is missing render_manifest.json');
+        await renderer.setMkwiiCourse(course.renderManifest);
+    } else renderer.setCourse(course.files.get('course.kcl')!, course.meta);
     /** The course HUD (minimap, section banners, position, results). */
     let sfHud: SfHud | null = null;
     const setupSfHud = () => {
