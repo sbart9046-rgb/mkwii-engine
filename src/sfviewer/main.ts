@@ -33,10 +33,11 @@ const sun = new THREE.DirectionalLight(0xfff2dd, 2.2);
 sun.position.set(-40000, 60000, 30000);
 scene.add(sun);
 const controls = new OrbitControls(camera, canvas);
-setupLocalModelImport({ scene, camera, controls, renderer, canvas, info: document.getElementById('info')! });
+
 
 const key = Object.keys(modules).find((k) => k.endsWith(`/${name}.ts`));
 const info = document.getElementById('info')!;
+setupLocalModelImport({ scene, camera, controls, renderer, canvas, info });
 if (!key) info.textContent = `no module src/app/sf/${name}.ts (have ${Object.keys(modules).join(', ')})`;
 else {
     const mod = await modules[key]!();
