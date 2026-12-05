@@ -37,10 +37,7 @@ export class MkWiiCourseScene {
     private readonly mixers: THREE.AnimationMixer[] = [];
     private disposed = false;
 
-    constructor(
-        readonly manifest: MkWiiCourseManifest,
-        private readonly timeSource: () => number = () => 0,
-    ) {
+    constructor(readonly manifest: MkWiiCourseManifest) {
         this.group.name = `Mario Kart Wii: ${manifest.name}`;
         this.ready = this.load();
     }
@@ -52,7 +49,7 @@ export class MkWiiCourseScene {
             const root = new THREE.Group();
             root.name = asset.name ?? asset.path;
             root.position.fromArray(asset.position ?? [0, 0, 0]);
-            root.rotation.fromArray([...(asset.rotation ?? [0, 0, 0]), 'XYZ'] as unknown as [number, number, number, string]);
+            root.rotation.set(...(asset.rotation ?? [0, 0, 0]));
             const scale = asset.scale ?? 1;
             if (typeof scale === 'number') root.scale.setScalar(scale);
             else root.scale.fromArray(scale);
