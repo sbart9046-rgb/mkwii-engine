@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { setupLocalModelImport } from './localModels';
 
 export type ViewerBuild = () => { object: THREE.Object3D; camera?: { pos: [number, number, number]; target: [number, number, number] } } | Promise<{ object: THREE.Object3D; camera?: { pos: [number, number, number]; target: [number, number, number] } }>;
 
@@ -32,6 +33,7 @@ const sun = new THREE.DirectionalLight(0xfff2dd, 2.2);
 sun.position.set(-40000, 60000, 30000);
 scene.add(sun);
 const controls = new OrbitControls(camera, canvas);
+setupLocalModelImport({ scene, camera, controls, renderer, canvas, info: document.getElementById('info')! });
 
 const key = Object.keys(modules).find((k) => k.endsWith(`/${name}.ts`));
 const info = document.getElementById('info')!;
