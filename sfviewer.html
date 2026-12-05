@@ -2,16 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>SF model viewer</title>
+    <title>SF scene workbench</title>
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc8ee; font: 12px ui-monospace, Menlo, monospace; }
       #view { display: block; width: 100vw; height: 100vh; }
-      #info { position: fixed; top: 6px; left: 8px; color: #fff; text-shadow: 0 1px 2px #000; }
+      #info { position: fixed; top: 6px; left: 8px; z-index: 2; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
     </style>
   </head>
   <body>
     <canvas id="view"></canvas>
-    <div id="info"></div>
+    <div id="info">Choose a local model or open a built-in scene with ?model=bridge</div>
     <script type="module" src="/src/sfviewer/main.ts"></script>
   </body>
 </html>
