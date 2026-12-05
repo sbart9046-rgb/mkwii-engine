@@ -11,6 +11,7 @@ import { buildVehicleModel } from './sf/vehicleModels';
 import { trickFlourish } from './sf/vehicleModel';
 import type { VehicleId } from './vehicles';
 import { RenderScale } from './renderScale';
+import { MkWiiCourseScene, type MkWiiCourseManifest } from './mkwii/courseScene';
 
 export interface CourseMeta {
     name?: string;
@@ -73,6 +74,8 @@ export class Renderer {
     private hemi!: THREE.HemisphereLight;
     /** The San Francisco course's own scene (terrain, streets, bridge...); null without course meta. */
     sf: SfScene | null = null;
+    mkwii: MkWiiCourseScene | null = null;
+    private lastMkwiiTime = 0;
     /** Current game frame (app-side animations keyed to the simulation, e.g. the speed-up pickups). */
     frame = 0;
     /** Scratch for render() (no allocations per frame). */
@@ -134,6 +137,8 @@ export class Renderer {
         this.courseGroup.clear();
         this.sf?.dispose();
         this.sf = null;
+        this.mkwii?.dispose();
+        this.mkwii = null;
         this.scene.environment = null;
         this.camera.far = 3_000_000;
         this.camera.updateProjectionMatrix();
@@ -142,6 +147,26 @@ export class Renderer {
         this.courseGroup.add(this.sf.group);
         // (Its dash panels are drawn by the course too: src/app/sf/dashPanels.ts.)
         if (meta.start) this.addStartLine(meta);
+    }
+
+    /** Loads a prepared Mario Kart Wii visual scene while leaving KCL/KMP physics untouched. */
+    async setMkwiiCourse(manifest: MkWiiCourseManifest): Promise<void> {
+        this.courseGroup.clear();
+        this.sf?.dispose();
+        this.sf = null;
+        this.mkwii?.dispose();
+        this.mkwii = new MkWiiCourseScene(manifest);
+        this.scene.environment = null;
+        this.scene.background = new THREE.Color(manifest.background ?? '#78b9ed');
+        if (manifest.fog) this.scene.fog = new THREE.Fog(manifest.fog.color, manifest.fog.near, manifest.fog.far);
+        else this.scene.fog = null;
+        this.hemi.intensity = manifest.ambientLight ?? 1.15;
+        this.sun.intensity = manifest.directionalLight ?? 1.7;
+        this.camera.far = manifest.fog?.far ?? 300000;
+        this.camera.updateProjectionMatrix();
+        this.courseGroup.add(this.mkwii.group);
+        this.lastMkwiiTime = 0;
+        await this.mkwii.ready;
     }
 
     /** Checkered start/finish line. */
@@ -303,6 +328,10 @@ export class Renderer {
             const d = this.sf.sunDir();
             this.sun.position.set(kart.pos.x + d.x * 20000, kart.pos.y + d.y * 20000, kart.pos.z + d.z * 20000);
             this.sf.update(timeSec, this.camera, this.frame);
+        } else if (this.mkwii) {
+            this.mkwii.update(this.lastMkwiiTime === 0 ? 0 : Math.max(0, timeSec - this.lastMkwiiTime));
+            this.lastMkwiiTime = timeSec;
+            this.sun.position.set(kart.pos.x + 6000, kart.pos.y + 12000, kart.pos.z + 3000);
         } else this.sun.position.set(kart.pos.x + 6000, kart.pos.y + 12000, kart.pos.z + 3000);
         this.sun.target.position.copy(kart.pos);
 
